@@ -2,17 +2,32 @@ import { createWebHistory, createRouter } from "vue-router";
 import ContactBook from "@/views/ContactBook.vue";
 
 const routes = [
+  // 1. Route Trang Chủ (Danh bạ)
   {
     path: "/",
     name: "contactbook",
     component: ContactBook,
   },
-  // Route 404 - Khớp với tất cả các URL còn lại
+
+  // 2. Route Thêm Mới Liên Hệ (Sẽ cần tạo file ContactAdd.vue)
   {
-    // Ký hiệu /:pathMatch(.*)* là cú pháp của Vue Router 4 để khớp với mọi đường dẫn
+    path: "/contacts/add",
+    name: "contact.add",
+    component: () => import("@/views/ContactAdd.vue"),
+  },
+
+  // 3. Route Chỉnh Sửa Liên Hệ (Đã có yêu cầu trước đó)
+  {
+    path: "/contacts/:id", // Path chứa tham số ID động của liên hệ
+    name: "contact.edit",
+    component: () => import("@/views/ContactEdit.vue"),
+    props: true, // Truyền ID từ URL vào props của ContactEdit.vue
+  },
+
+  // 4. Route 404 - Khớp với tất cả các URL còn lại (luôn đặt cuối cùng)
+  {
     path: "/:pathMatch(.*)*",
     name: "notfound",
-    // Sử dụng dynamic import (Lazy loading) cho component
     component: () => import("@/views/NotFound.vue"),
   },
 ];

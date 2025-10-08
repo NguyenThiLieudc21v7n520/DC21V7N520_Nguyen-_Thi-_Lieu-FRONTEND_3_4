@@ -1,23 +1,23 @@
 <template>
   <div class="page row">
+    <div class="col-md-10">
+      <InputSearch v-model="searchText" />
+    </div>
+
     <div class="mt-3 col-md-6">
-      <div v-if="filteredContactsCount > 0">
-        <ul class="list-group">
-          <li
-            class="list-group-item"
-            v-for="(contact, index) in filteredContacts"
-            :key="contact._id"
-            :class="{ active: index === activeIndex }"
-            @click="activeIndex = index"
-          >
-            {{ contact.name }}
-          </li>
-        </ul>
-      </div>
+      <h4>
+        Danh bạ
+        <i class="fas fa-address-book"></i>
+      </h4>
+      <ContactList
+        v-if="filteredContactsCount > 0"
+        :contacts="filteredContacts"
+        v-model:activeIndex="activeIndex"
+      />
       <p v-else>Không có liên hệ nào.</p>
 
       <div class="mt-3 row justify-content-around align-items-center">
-        <button class="btn btn-sm btn-primary" @click="refreshList">
+        <button class="btn btn-sm btn-primary" @click="refreshList()">
           <i class="fas fa-redo"></i> Làm mới
         </button>
         <button class="btn btn-sm btn-success" @click="goToAddContact">
@@ -36,45 +36,75 @@
           <i class="fas fa-address-card"></i>
         </h4>
         <ContactCard :contact="activeContact" />
+
+        <router-link
+          :to="{
+            name: 'contact.edit',
+            params: { id: activeContact._id },
+          }"
+        >
+          <span class="mt-2 badge badge-warning">
+            <i class="fas fa-edit"></i> Hiệu chỉnh
+          </span>
+        </router-link>
       </div>
     </div>
   </div>
 </template>
 
 <script>
-import ContactService from "@/services/contact.service";
 import ContactCard from "@/components/ContactCard.vue";
+import InputSearch from "@/components/InputSearch.vue";
+import ContactList from "@/components/ContactList.vue";
+import ContactService from "@/services/contact.service"; // Import ContactService
 
 export default {
-  components: { ContactCard },
+  components: {
+    ContactCard,
+    InputSearch,
+    ContactList,
+  },
   data() {
     return {
-      contacts: [],
-      activeIndex: -1,
-      searchText: "",
+      contacts: [], // Lưu trữ danh sách liên hệ
+      activeIndex: -1, // Chỉ mục của đối tượng được chọn
+      searchText: "", // Từ khóa tìm kiếm
     };
   },
   watch: {
     searchText() {
+      // Bỏ chọn phần tử khi bắt đầu tìm kiếm
       this.activeIndex = -1;
     },
   },
   computed: {
+    filteredContactsCount() {
+      return this.filteredContacts.length;
+    },
+    // Chuyển đổi đối tượng contact thành chuỗi để tìm kiếm
+    contactStrings() {
+      return this.contacts.map((contact) => {
+        const { name, email, address, phone } = contact;
+        return [name, email, address, phone].join("").toLowerCase();
+      });
+    },
+    // Lọc danh sách liên hệ theo searchText
     filteredContacts() {
       if (!this.searchText) return this.contacts;
-      return this.contacts.filter((contact) =>
-        contact.name.toLowerCase().includes(this.searchText.toLowerCase())
+
+      const searchLower = this.searchText.toLowerCase();
+      return this.contacts.filter((_contact, index) =>
+        this.contactStrings[index].includes(searchLower)
       );
     },
+    // Liên hệ đang được chọn
     activeContact() {
       if (this.activeIndex < 0) return null;
       return this.filteredContacts[this.activeIndex];
     },
-    filteredContactsCount() {
-      return this.filteredContacts.length;
-    },
   },
   methods: {
+    // Gọi API lấy danh sách liên hệ
     async retrieveContacts() {
       try {
         this.contacts = await ContactService.getAll();
@@ -82,24 +112,28 @@ export default {
         console.log(error);
       }
     },
+    // Hàm làm mới danh sách
     refreshList() {
       this.retrieveContacts();
       this.activeIndex = -1;
     },
+    // Xóa tất cả liên hệ
     async removeAllContacts() {
       if (confirm("Bạn muốn xóa tất cả Liên hệ?")) {
         try {
-          await ContactService.deleteAll();
+          await ContactService.deleteAll(); // Gọi hàm xóa tất cả
           this.refreshList();
         } catch (error) {
           console.log(error);
         }
       }
     },
+    // Chuyển hướng đến trang Thêm mới liên hệ (route 'contact.add')
     goToAddContact() {
       this.$router.push({ name: "contact.add" });
     },
   },
+  // Tải dữ liệu khi component được gắn vào DOM
   mounted() {
     this.refreshList();
   },
@@ -110,5 +144,15 @@ export default {
 .page {
   text-align: left;
   max-width: 750px;
+}
+/* Style cho router-link (tùy chọn) */
+.badge-warning {
+  background-color: #ffc107;
+  color: #212529;
+  padding: 0.5em 0.75em;
+  border-radius: 0.25rem;
+  display: inline-block;
+  text-decoration: none;
+  font-weight: 700;
 }
 </style>
