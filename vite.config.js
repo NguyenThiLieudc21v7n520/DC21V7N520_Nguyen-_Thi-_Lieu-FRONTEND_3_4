@@ -12,9 +12,15 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
-  // BẠN CẦN THÊM ĐOẠN NÀY
+  // KHỐI CẤU HÌNH SERVER QUAN TRỌNG
   server: {
-    port: 3001,
+    port: 3001, // Cấu hình port cho Frontend
+    // Cấu hình Proxy để chuyển tiếp yêu cầu /api sang Backend Server
+    proxy: {
+      "/api": {
+        target: "http://localhost:3000", // Địa chỉ của Backend Server
+        changeOrigin: true,
+      },
+    },
   },
-  // END
 });
